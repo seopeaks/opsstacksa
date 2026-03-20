@@ -1,0 +1,386 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  metaTitle   String?
+  metaDesc    String?
+  icon        String?
+  color       String?
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  vendors         VendorCategory[]
+  industryLinks   IndustryCategoryLink[]
+  cityPages       CityPage[]
+  bestForPages    BestForPage[]
+  comparisonPages ComparisonPage[]
+  faqs            FAQ[]
+  guides          Guide[]
+  sponsors        Sponsor[]
+}
+
+model Industry {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  metaTitle   String?
+  metaDesc    String?
+  icon        String?
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  vendors         VendorIndustry[]
+  categoryLinks   IndustryCategoryLink[]
+  cityPages       CityPage[]
+  bestForPages    BestForPage[]
+  recommendRules  RecommendRule[]
+}
+
+model City {
+  id         String   @id @default(cuid())
+  name       String
+  slug       String   @unique
+  province   String?
+  country    String   @default("ZA")
+  population Int?
+  published  Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  cityPages CityPage[]
+  leads     Lead[]
+}
+
+model Vendor {
+  id               String   @id @default(cuid())
+  name             String
+  slug             String   @unique
+  tagline          String?
+  description      String?
+  longDescription  String?
+  logoUrl          String?
+  websiteUrl       String?
+  affiliateUrl     String?
+  affiliateCode    String?
+  commissionType   String?
+  commissionValue  Float?
+  pricingModel     String?
+  priceFrom        Float?
+  priceCurrency    String   @default("ZAR")
+  trialDays        Int?
+  setupFee         Float?
+  rating           Float?
+  reviewCount      Int      @default(0)
+  featured         Boolean  @default(false)
+  verified         Boolean  @default(false)
+  sponsored        Boolean  @default(false)
+  published        Boolean  @default(true)
+  selfSetup        Boolean  @default(true)
+  saHosted         Boolean  @default(false)
+  mobileApp        Boolean  @default(false)
+  apiAvailable     Boolean  @default(false)
+  metaTitle        String?
+  metaDesc         String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  categories       VendorCategory[]
+  industries       VendorIndustry[]
+  features         VendorFeature[]
+  integrations     VendorIntegration[]
+  pricingTiers     PricingTier[]
+  affiliateLinks   AffiliateLink[]
+  comparisonsA     ComparisonPage[]    @relation("VendorA")
+  comparisonsB     ComparisonPage[]    @relation("VendorB")
+  alternativesOf   AlternativePage[]   @relation("AlternativeOf")
+  alternativeTo    AlternativePage[]   @relation("AlternativeTo")
+  leads            Lead[]
+  sponsors         Sponsor[]
+  faqs             FAQ[]
+  contentBlocks    ContentBlock[]
+}
+
+model VendorCategory {
+  vendor     Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  vendorId   String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  categoryId String
+  primary    Boolean  @default(false)
+
+  @@id([vendorId, categoryId])
+}
+
+model VendorIndustry {
+  vendor     Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  vendorId   String
+  industry   Industry @relation(fields: [industryId], references: [id], onDelete: Cascade)
+  industryId String
+
+  @@id([vendorId, industryId])
+}
+
+model IndustryCategoryLink {
+  industry   Industry @relation(fields: [industryId], references: [id], onDelete: Cascade)
+  industryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  categoryId String
+  sortOrder  Int      @default(0)
+
+  @@id([industryId, categoryId])
+}
+
+model Feature {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  category    String?
+  createdAt   DateTime @default(now())
+
+  vendors VendorFeature[]
+}
+
+model VendorFeature {
+  vendor    Vendor  @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  vendorId  String
+  feature   Feature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+  featureId String
+  available Boolean @default(true)
+  notes     String?
+
+  @@id([vendorId, featureId])
+}
+
+model Integration {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  logoUrl   String?
+  createdAt DateTime @default(now())
+
+  vendors VendorIntegration[]
+}
+
+model VendorIntegration {
+  vendor        Vendor      @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  vendorId      String
+  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  integrationId String
+  native        Boolean     @default(false)
+
+  @@id([vendorId, integrationId])
+}
+
+model PricingTier {
+  id          String  @id @default(cuid())
+  vendorId    String
+  vendor      Vendor  @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  name        String
+  price       Float
+  currency    String  @default("ZAR")
+  period      String  @default("month")
+  userLimit   Int?
+  features    Json?
+  highlighted Boolean @default(false)
+}
+
+model AffiliateLink {
+  id        String   @id @default(cuid())
+  vendorId  String
+  vendor    Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  label     String?
+  url       String
+  campaign  String?
+  clicks    Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Sponsor {
+  id         String    @id @default(cuid())
+  vendorId   String?
+  vendor     Vendor?   @relation(fields: [vendorId], references: [id])
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id])
+  slot       String
+  label      String?
+  url        String?
+  startDate  DateTime?
+  endDate    DateTime?
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+}
+
+model CityPage {
+  id         String    @id @default(cuid())
+  cityId     String
+  city       City      @relation(fields: [cityId], references: [id])
+  categoryId String
+  category   Category  @relation(fields: [categoryId], references: [id])
+  industryId String?
+  industry   Industry? @relation(fields: [industryId], references: [id])
+  slug       String    @unique
+  h1         String?
+  intro      String?
+  metaTitle  String?
+  metaDesc   String?
+  published  Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model BestForPage {
+  id         String    @id @default(cuid())
+  slug       String    @unique
+  title      String
+  h1         String?
+  intro      String?
+  metaTitle  String?
+  metaDesc   String?
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id])
+  industryId String?
+  industry   Industry? @relation(fields: [industryId], references: [id])
+  useCase    String?
+  published  Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model ComparisonPage {
+  id         String    @id @default(cuid())
+  slug       String    @unique
+  vendorAId  String
+  vendorA    Vendor    @relation("VendorA", fields: [vendorAId], references: [id])
+  vendorBId  String
+  vendorB    Vendor    @relation("VendorB", fields: [vendorBId], references: [id])
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id])
+  intro      String?
+  verdict    String?
+  metaTitle  String?
+  metaDesc   String?
+  published  Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model AlternativePage {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  alternativeOfId String
+  alternativeOf   Vendor   @relation("AlternativeOf", fields: [alternativeOfId], references: [id])
+  alternativeToId String
+  alternativeTo   Vendor   @relation("AlternativeTo", fields: [alternativeToId], references: [id])
+  intro           String?
+  metaTitle       String?
+  metaDesc        String?
+  published       Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Guide {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  h1          String?
+  excerpt     String?
+  content     String?
+  metaTitle   String?
+  metaDesc    String?
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id])
+  published   Boolean   @default(true)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model FAQ {
+  id         String    @id @default(cuid())
+  question   String
+  answer     String
+  vendorId   String?
+  vendor     Vendor?   @relation(fields: [vendorId], references: [id])
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id])
+  sortOrder  Int       @default(0)
+  createdAt  DateTime  @default(now())
+}
+
+model ContentBlock {
+  id        String   @id @default(cuid())
+  vendorId  String?
+  vendor    Vendor?  @relation(fields: [vendorId], references: [id])
+  slot      String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Lead {
+  id          String   @id @default(cuid())
+  name        String?
+  email       String?
+  phone       String?
+  company     String?
+  industry    String?
+  staffCount  String?
+  budget      String?
+  cityId      String?
+  city        City?    @relation(fields: [cityId], references: [id])
+  vendorId    String?
+  vendor      Vendor?  @relation(fields: [vendorId], references: [id])
+  type        String
+  message     String?
+  source      String?
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  status      String   @default("new")
+  notes       String?
+  consent     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model RecommendRule {
+  id         String    @id @default(cuid())
+  industryId String?
+  industry   Industry? @relation(fields: [industryId], references: [id])
+  minStaff   Int?
+  maxStaff   Int?
+  minBudget  Float?
+  maxBudget  Float?
+  vendorIds  Json
+  weight     Int       @default(1)
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model StaticPage {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  content   String
+  metaTitle String?
+  metaDesc  String?
+  updatedAt DateTime @updatedAt
+}
